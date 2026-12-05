@@ -10,7 +10,7 @@ Updated 5 December 2026. The local application and presentation package are read
 | Explain the project in the app | Complete | Five-stop walkthrough, optional explanation panels, actual provider metadata, and current-source expanders. |
 | Prepare reproducible demonstration material | Complete | Fictional text PDF, matching fictional answers, complete real model example, downloadable report, presenter guide, and captioned backup video. |
 | Local functional verification | Complete with boundaries below | Automated app flow and failure checks; browser PDF upload, navigation, responsive layouts, and recorded example display. |
-| Publish release branch | Pending final push | Branch: `codex/recruiter-walkthrough`; application implementation is commit `9444e0a`, with final presentation assets in the following commit. |
+| Publish release branch | Complete | Remote branch `codex/recruiter-walkthrough` verified at `7fcf18e` for the completed presentation package; subsequent documentation-only commits record deployment progress. Application implementation: `9444e0a`. |
 | Public Streamlit launch | Pending owner account step | Sign in, approve any required GitHub connection, configure secrets, deploy, and verify the returned public URL. |
 
 ## Verification evidence
