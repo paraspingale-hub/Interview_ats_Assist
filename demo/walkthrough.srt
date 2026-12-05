@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:09,000
+SmartHire: a human-guided learning project.
+Edited app screenshots; this is not a live session.
+
+2
+00:00:09,000 --> 00:00:18,000
+Two journeys share one Python and Streamlit application:
+resume keyword scoring and a 15-question interview.
+
+3
+00:00:18,000 --> 00:00:27,000
+The resume pipeline reads PDF text, splits words,
+and applies the selected JSON keyword weights.
+
+4
+00:00:27,000 --> 00:00:36,000
+The fictional PDF produces 151 words.
+Show how it works exposes the real processing steps.
+
+5
+00:00:36,000 --> 00:00:45,000
+The responsive tour also works on narrow screens.
+Domain and difficulty become a prompt for 15 questions.
+
+6
+00:00:45,000 --> 00:00:54,000
+Each submitted answer becomes a future.
+Two workers evaluate while the interview advances.
+
+7
+00:00:54,000 --> 00:01:03,000
+Source expanders read the current Python functions.
+Explain the request and provider fallback directly.
+
+8
+00:01:03,000 --> 00:01:12,000
+This saved example contains 15 real Ollama evaluations.
+Reports collect results in question order and can be downloaded.

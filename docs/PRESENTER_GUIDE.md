@@ -50,3 +50,9 @@
 ## Backup and rehearsal
 
 Rehearse without reading every line. Wake the hosted app before the meeting. If AI service access is unavailable, show the labelled captured example and explain the failure honestly. Never describe a saved result as a live response. The recorded example and video are demonstration material, not evidence of general model accuracy.
+
+Download [the 72-second backup video](../demo/walkthrough.mp4) and [captions](../demo/walkthrough.srt) before the call. It is silent and assembled from actual app screenshots; turn on the English subtitle track or narrate the steps yourself. Pause on any screen for questions. This is an edited walkthrough, not a continuous recording of a live interview.
+
+The completed example uses Ollama `qwen3.5:9b`, recorded on 5 December 2026. Its 15 scores total 125, with an average of 8.33/10. These numbers describe that example only. The report's original static author/date header is project metadata; the capture timestamp displayed in the app identifies this run.
+
+Until a public URL is verified, demonstrate the local app or the video. Do not send a recruiter a localhost link: it only works on the computer running the server.

@@ -253,3 +253,20 @@ def test_ats_explanation_toggle_preserves_result(monkeypatch):
 def test_numbered_question_parser_handles_indent_without_changing_count():
     questions=interview_ui.parse_questions('   1. What is a Python dictionary?\n2. Explain exception handling.\nHeading')
     assert questions == ['What is a Python dictionary?','Explain exception handling.']
+
+
+def test_recorded_example_is_complete_and_report_matches():
+    data = json.loads((ROOT / 'demo/recorded_interview.json').read_text())
+    answers = json.loads((ROOT / 'demo/fictional_answers.json').read_text())
+    assert len(data['questions']) == len(data['evaluations']) == len(answers) == 15
+    assert any(t['status'] == 'completed' for t in data['generation_trace'])
+    agent = MockInterviewAgent(data['candidate'])
+    for question, answer, record in zip(data['questions'], answers, data['evaluations']):
+        assert record['question'] == question and record['answer'] == answer
+        assert record['evaluation'] and not record['evaluation'].startswith('❌')
+        assert record['score'] == agent.extract_score(record['evaluation'])
+        assert any(t['status'] == 'completed' for t in record['trace'])
+        assert all(set(t) == {'provider', 'model', 'status', 'seconds'} for t in record['trace'])
+        agent.record_evaluation(record)
+    assert agent.generate_final_report() == data['report']
+    assert data['report'] == (ROOT / 'demo/recorded_interview_report.txt').read_text()

@@ -55,7 +55,11 @@ Cloud prompts include the candidate name, domain, question, and answer. Provider
 
 `demo/fictional_resume.pdf` contains a fictional candidate and embedded text. Try it with Python Backend. The explanation panel reads actual extracted text and actual score results.
 
-`demo/recorded_interview.json`, once captured successfully, contains a complete model-generated example with fictional candidate answers, provider traces, and its capture timestamp. It is clearly labelled as a recorded example and never replaces a live interview. The capture tool refuses to publish failed or incomplete evaluations.
+`demo/recorded_interview.json` contains a complete model-generated example captured on 5 December 2026 with fictional candidate answers, provider traces, and its capture timestamp. All 15 evaluations completed through local Ollama (`qwen3.5:9b`). It is clearly labelled as a recorded example and never replaces a live interview. The capture tool refuses to publish failed or incomplete evaluations.
+
+[Backup walkthrough video](demo/walkthrough.mp4) · [Captions](demo/walkthrough.srt) · [Recorded report](demo/recorded_interview_report.txt)
+
+The 72-second silent video is an edited sequence of actual application screenshots, with an optional English caption track. It is a presentation backup, not a continuous live interview recording. Download it before presenting; enable captions in your video player. Rebuild it with `python tools/build_demo_video.py` when screenshots change (requires FFmpeg).
 
 Curated source expanders read function bodies from the current checkout rather than maintaining copied snippets. The tour and explanation views never call providers or advance interview state.
 

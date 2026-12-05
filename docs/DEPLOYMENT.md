@@ -3,7 +3,7 @@
 ## Release configuration
 
 - Repository: `paraspingale-hub/Interview_ats_Assist`.
-- Branch: the reviewed branch containing this implementation.
+- Branch: `codex/recruiter-walkthrough` (use the latest verified commit).
 - Main file: `app.py` at repository root.
 - Python: 3.12 in Advanced settings.
 - Install from `requirements.txt`; development tools are separate.
