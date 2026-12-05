@@ -1,0 +1,17 @@
+[
+ "A list is mutable, so I can add, remove, or change items. A tuple is immutable after creation. I use a list for changing tasks and a tuple for a fixed pair of coordinates.",
+ "== compares values for equality, while is checks whether two references identify the same object. I use == for comparing text or numbers, and is None for checking the None singleton.",
+ "I define a function with def, a name, parameters, and an indented body. A return statement supplies its result. A docstring is a string at the start of the function describing its purpose, arguments, and result; help() can display it.",
+ "A local variable belongs to a function call. A global variable is defined at module level. Python searches local, enclosing, global, then built-in scopes. Assigning to a global from a function requires global, although I prefer passing values and returning results.",
+ "A list comprehension creates a list from an iterable with a concise expression. For example, squares = [x*x for x in range(5)] produces [0, 1, 4, 9, 16]. I can add a condition such as if x % 2 == 0.",
+ "The r mode opens an existing file for reading and raises an error if it is absent. The w mode opens for writing, creates the file if missing, and truncates an existing file. I use with open(path, 'r', encoding='utf-8') as file so it closes automatically.",
+ "A dictionary maps unique hashable keys to values. For example, user = {'name': 'Alex'} and user['name'] returns Alex. Indexing a missing key raises KeyError; user.get('age', 0) can return a default instead.",
+ "I put the risky division in a try block and catch ZeroDivisionError with except. I can then return an explanatory message or choose another valid result. I avoid a broad except that hides unrelated programming errors.",
+ "That block runs when the file is executed as the main program, but not when imported as a module. It lets me keep reusable functions available for import while starting a command-line entry point only when the script is run directly.",
+ "A virtual environment gives a project its own installed Python packages. This avoids conflicts with another project's versions. I create one with python -m venv .venv, activate it, and install the declared requirements with pip.",
+ "I open the file with a with block and loop directly over it: for line in file. That processes one line at a time instead of calling read() to bring the entire file into memory.",
+ "Python 2 range produces a list of all numbers, and xrange is its lazy alternative. Python 3 range is a compact range object that computes values as needed and can be iterated repeatedly. list(range(5)) explicitly materializes a list in Python 3.",
+ "For example, class User has def __init__(self, name): self.name = name. The method initializes an instance after it is created. self refers to that instance, so each User can store its own name. Creating User('Alex') passes the new instance to the method automatically.",
+ "A decorator wraps or transforms a function or class. Writing @decorator above a function is roughly equivalent to assigning function = decorator(function). With @property, a method such as def full_name(self) can compute a value that callers access as user.full_name rather than calling a method.",
+ "I use if 'name' in user to check dictionary membership without indexing the key. user.get('name') is useful when I want a value with a default, although a returned None alone cannot distinguish an absent key from a key explicitly mapped to None."
+]

@@ -99,8 +99,9 @@ Give one practical suggestion to improve interview performance.
     def evaluate_answer_for_background(self, topic, question, answer):
         """Evaluate an answer without mutating history, for background work."""
         print("Sending answer to the LLM for background evaluation...")
+        trace = []
         evaluation = evaluate_with_gemini(
-            self._build_evaluation_prompt(topic, question, answer)
+            self._build_evaluation_prompt(topic, question, answer), trace=trace
         )
         score = self.extract_score(evaluation)
         return {
@@ -109,6 +110,7 @@ Give one practical suggestion to improve interview performance.
             "answer": answer,
             "evaluation": evaluation,
             "score": score,
+            "trace": trace,
         }
 
     def record_evaluation(self, evaluation_record):

@@ -241,17 +241,25 @@ def tech_stack_banner():
 
 
 import re
+from html import escape
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 try:
     from .interview_agent import MockInterviewAgent
-    from .report_generator import save_questions, save_report
+    from .report_generator import save_questions, save_report, format_questions
+    from .walkthrough import explanation_toggle, explain_generation, explain_evaluations
 except ImportError:  # Preserve direct: streamlit run app.py
     from interview_agent import MockInterviewAgent
-    from report_generator import save_questions, save_report
+    from report_generator import save_questions, save_report, format_questions
+    from walkthrough import explanation_toggle, explain_generation, explain_evaluations
 
 # ... [Keep your set_custom_css() and tech_stack_banner() functions exactly as they are] ...
 
 def init_session_state():
+    for key, value in {"generation_trace": [], "questions_text": "", "save_warnings": [],
+                       "submitted_answers": {}, "recorded_question_indices": set(), "run_id": None}.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
     if "stage" not in st.session_state:
         st.session_state.stage = "setup" # Stages: setup -> interview -> report
     if "questions_list" not in st.session_state:
@@ -279,12 +287,14 @@ def parse_questions(raw_text):
         # Match lines that start with a number (e.g., "1. What is...")
         if not re.match(r'^\s*\d+\.\s+', line):
             continue
-        clean_line = re.sub(r'^\d+\.\s*\**', '', line).strip('* ')
+        clean_line = re.sub(r'^\s*\d+\.\s*\**', '', line).strip('* ')
         if len(clean_line) > 10: # ensure it's a real question
             questions.append(clean_line)
     return questions
 
 def render_setup_stage():
+    st.caption("The interview contains 15 questions. Cloud providers receive the name, question, and answer for evaluation.")
+    explain_generation()
     with st.form("assessment_card"):
         st.markdown("""
             <div class="card-box-header">
@@ -305,7 +315,8 @@ def render_setup_stage():
             st.error("Please fill in all fields.")
         else:
             with st.spinner("Generating targeted questions..."):
-                raw_qs = ask_llm(domain, difficulty)
+                st.session_state.generation_trace = []
+                raw_qs = ask_llm(domain, difficulty, trace=st.session_state.generation_trace)
                 
                 if raw_qs.startswith("❌"):
                     st.error(raw_qs.replace("\n\n", "  \n"))
@@ -326,9 +337,17 @@ def render_setup_stage():
                 st.session_state.current_q_index = 0
                 st.session_state.domain = domain
                 st.session_state.difficulty = difficulty
-                st.session_state.questions_filename = save_questions(
-                    student_name, domain, difficulty, parsed_qs
-                )
+                st.session_state.run_id = uuid4().hex
+                st.session_state.submitted_answers = {}
+                st.session_state.recorded_question_indices = set()
+                st.session_state.save_warnings = []
+                st.session_state.questions_text = format_questions(student_name, domain, difficulty, parsed_qs)
+                try:
+                    st.session_state.questions_filename = save_questions(
+                        student_name, domain, difficulty, parsed_qs, st.session_state.run_id)
+                except OSError:
+                    st.session_state.questions_filename = None
+                    st.session_state.save_warnings.append("Local question storage is unavailable. You can still download the questions.")
                 st.session_state.pending_evaluations = {}
                 st.session_state.final_report = None
                 st.session_state.report_filename = None
@@ -336,6 +355,8 @@ def render_setup_stage():
                 st.rerun()
 
 def render_interview_stage():
+    explain_generation()
+    explain_evaluations()
     current_index = st.session_state.current_q_index
     total_qs = len(st.session_state.questions_list)
     question = st.session_state.questions_list[current_index]
@@ -347,23 +368,23 @@ def render_interview_stage():
                 <span style="font-size: 1.3rem;">💡</span>
                 <div>
                     <h3 style="margin: 0; color: #B45309; font-weight: 700;">Question {current_index + 1} of {total_qs}</h3>
-                    <p style="margin: 0; font-size: 0.85rem; color: #78716C;">Topic: {domain_name}</p>
+                    <p style="margin: 0; font-size: 0.85rem; color: #78716C;">Topic: {escape(domain_name)}</p>
                 </div>
             </div>
             <div style="background: rgba(250, 249, 246, 0.95); border: 1px solid rgba(214, 211, 209, 0.6); border-radius: 12px; padding: 1.25rem; margin-bottom: 0.5rem;">
-                <p style="font-size: 1.15rem; color: #2D2825; line-height: 1.55; margin: 0; font-weight: 500;">{question}</p>
+                <p style="font-size: 1.15rem; color: #2D2825; line-height: 1.55; margin: 0; font-weight: 500;">{escape(question)}</p>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
-    questions_filename = st.session_state.get("questions_filename")
-    if questions_filename:
-        st.caption(f"Question set saved to: {questions_filename}")
-    if st.session_state.get("pending_evaluations"):
-        st.info(
-            "Your previous answer is being evaluated in the background. "
-            "You can continue with this question."
-        )
+    st.download_button("Download questions", st.session_state.questions_text,
+                       file_name="interview_questions.txt", mime="text/plain", on_click="ignore")
+    for warning in st.session_state.save_warnings:
+        st.warning(warning)
+    pending = st.session_state.get("pending_evaluations", {})
+    if any(not future.done() for future in pending.values()):
+        st.info("Previous answers are being evaluated in the background. You can continue.")
+    st.progress(current_index / total_qs, text=f"{current_index} of {total_qs} answers submitted")
 
     with st.form(key=f"q_form_{current_index}"):
         answer = st.text_area("Your Answer:", height=150, placeholder="Type your technical response here...")
@@ -373,6 +394,7 @@ def render_interview_stage():
         if not answer.strip():
             st.warning("Please provide an answer before continuing.")
         else:
+            st.session_state.submitted_answers[current_index] = answer
             future = st.session_state.evaluation_executor.submit(
                 st.session_state.agent.evaluate_answer_for_background,
                 topic=st.session_state.domain,
@@ -390,33 +412,40 @@ def render_interview_stage():
                 st.rerun()
 
 def render_report_stage():
-    st.success("🎉 Interview Completed!")
 
     if st.session_state.final_report is None:
         with st.spinner("Finishing answer evaluations and generating final report..."):
             for question_index in sorted(st.session_state.pending_evaluations):
+                if question_index in st.session_state.recorded_question_indices:
+                    continue
                 future = st.session_state.pending_evaluations[question_index]
                 try:
                     evaluation_record = future.result()
-                except Exception as exc:
+                except Exception:
                     evaluation_record = {
                         "topic": st.session_state.domain,
                         "question": st.session_state.questions_list[question_index],
-                        "answer": "",
-                        "evaluation": f"Background evaluation failed: {exc}",
+                        "answer": st.session_state.submitted_answers.get(question_index, ""),
+                        "evaluation": "Background evaluation failed. This answer could not be evaluated.",
                         "score": 0,
                     }
                 st.session_state.agent.record_evaluation(evaluation_record)
+                st.session_state.recorded_question_indices.add(question_index)
 
             st.session_state.pending_evaluations = {}
             st.session_state.final_report = st.session_state.agent.generate_final_report()
-            st.session_state.report_filename = save_report(
-                st.session_state.agent.student_name,
-                st.session_state.final_report,
-            )
+            try:
+                st.session_state.report_filename = save_report(
+                    st.session_state.agent.student_name, st.session_state.final_report, st.session_state.run_id)
+            except OSError:
+                st.session_state.report_filename = None
+                st.session_state.save_warnings.append("Local report storage is unavailable. Download your report below.")
 
+    st.success("🎉 Interview completed!")
+    if any(r["evaluation"].startswith(("❌", "Background evaluation failed")) for r in st.session_state.agent.history):
+        st.warning("Some answers could not be evaluated. Their zero scores indicate unavailable evaluations; see the report details.")
+    explain_evaluations()
     report = st.session_state.final_report
-    filename = st.session_state.report_filename
     
     st.markdown("""
         <div class="questions-card">
@@ -432,13 +461,18 @@ def render_report_stage():
     
     # Display Report in a code block for formatting
     st.code(report, language="markdown")
-    st.info(f"Report securely saved locally to: `{filename}`")
+    st.download_button("Download report", report, file_name="interview_report.txt", mime="text/plain", on_click="ignore")
+    st.download_button("Download questions", st.session_state.questions_text, file_name="interview_questions.txt", mime="text/plain", on_click="ignore")
+    st.caption("Download to keep a copy. Server files may disappear after a restart or deployment.")
+    for warning in st.session_state.save_warnings:
+        st.warning(warning)
     
     if st.button("Start New Interview", type="primary"):
         st.session_state.pending_evaluations = {}
         st.session_state.questions_filename = None
         st.session_state.final_report = None
         st.session_state.report_filename = None
+        st.session_state.generation_trace = []
         st.session_state.stage = "setup"
         st.rerun()
 
@@ -446,6 +480,7 @@ def main(configure_page=True):
     if configure_page:
         st.set_page_config(page_title="Technical Assessment", page_icon="🚀", layout="centered")
         set_custom_css()
+        explanation_toggle()
         # Animated Background HTML
         st.markdown("""
             <div class="background-container">

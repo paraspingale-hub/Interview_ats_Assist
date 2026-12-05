@@ -17,3 +17,9 @@ YourInterviewer/reports/
 tmp/pdfs/.venv/
 tmp/pdfs/rendered/
 tmp/pdfs/contact.png
+
+# Local development and verification
+.venv/
+.pytest_cache/
+artifacts/local/
+.streamlit/secrets.toml

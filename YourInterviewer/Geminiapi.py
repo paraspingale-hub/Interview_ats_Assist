@@ -1,67 +1,73 @@
 import requests
 import os
+from time import perf_counter
 
 # Function 1: Generate Questions
-def ask_llm(domain: str, difficulty: str) -> str:
+def ask_llm(domain: str, difficulty: str, *, trace=None) -> str:
     prompt = f"""Generate 15 actual interview questions for {domain} at {difficulty} level.
 Output them strictly as a numbered list where each question is on a new line, like this:
 1. What is...
 2. Explain...
 Do not include conversational filler or titles."""
 
-    return call_llm_with_fallback(prompt)
+    return call_llm_with_fallback(prompt, trace=trace)
 
 # Function 2: Evaluate Answers (For the MockInterviewAgent)
-def evaluate_with_gemini(prompt: str) -> str:
-    return call_llm_with_fallback(prompt)
+def evaluate_with_gemini(prompt: str, *, trace=None) -> str:
+    return call_llm_with_fallback(prompt, trace=trace)
 
 # Core API call logic with fallbacks
-def call_llm_with_fallback(prompt: str) -> str:
+def call_llm_with_fallback(prompt: str, *, trace=None) -> str:
+    """Return text as before; optionally collect safe, request-local metadata."""
     errors = []
-
-    # Keep the provider order explicit: cloud provider first, then the
-    # secondary cloud provider, then the local model that does not require a key.
     providers = [
-        ("Groq", call_groq),
-        ("Gemini", call_gemini),
-        ("Ollama", call_ollama),
+        ("Groq", os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"), call_groq),
+        ("Gemini", os.getenv("GEMINI_MODEL", "gemini-1.5-flash"), call_gemini),
+        ("Ollama", os.getenv("OLLAMA_MODEL", "llama3:latest"), call_ollama),
     ]
-
-    for provider_name, provider_call in providers:
-        print(f"Attempting to call {provider_name}...")
+    for provider_name, model, provider_call in providers:
+        enabled = provider_name != "Ollama" or os.getenv("ENABLE_OLLAMA", "true").lower() in ("true", "1", "yes")
+        if not enabled:
+            if trace is not None:
+                trace.append({"provider": provider_name, "model": model, "status": "disabled", "seconds": 0.0})
+            continue
+        started = perf_counter()
         try:
             response = provider_call(prompt)
-        except Exception as exc:
-            response = f"❌ Error: {exc}"
-
+        except Exception:
+            response = "❌ Error: Provider request failed. Check the connection and configuration."
         if not isinstance(response, str) or not response.strip():
             response = "❌ Error: Empty response."
-        elif not response.strip().startswith("❌ Error:"):
+        failed = response.strip().startswith("❌")
+        if trace is not None:
+            trace.append({"provider": provider_name, "model": model,
+                          "status": "failed" if failed else "completed",
+                          "seconds": round(perf_counter() - started, 3)})
+        if not failed:
             return response
-        print(f"{provider_name} failed: {response}")
+        # Provider helpers return safe messages, never response bodies or URLs.
         errors.append(f"{provider_name}: {response}")
+    return "❌ All enabled AI providers failed.\n\n" + "\n\n".join(errors)
 
-    # If all 3 fail, return a combined error message
-    combined_errors = "\n\n".join(errors)
-    return f"❌ All AI models failed.\n\n{combined_errors}"
 
 def call_gemini(prompt: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return "❌ Error: GEMINI_API_KEY is not set."
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
-    headers = {"Content-Type": "application/json"}
+    model = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
 
     try:
         response = requests.post(url, headers=headers, json=payload, timeout=30) 
         if response.status_code != 200:
-            return f"❌ Error: {response.status_code} - {response.text}"
+            return f"❌ Error: Provider returned HTTP {response.status_code}. Check quota and model configuration."
         result = response.json()
         answer = result.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text")
         return answer if answer else "❌ Error: No response."
-    except Exception as e:
-        return f"❌ Error: {e}"
+    except Exception:
+        return "❌ Error: Request timed out or the provider could not be reached. Check configuration and try again."
 
 def call_groq(prompt: str) -> str:
     api_key = os.getenv("GROQ_API_KEY")
@@ -81,12 +87,12 @@ def call_groq(prompt: str) -> str:
     try:
         response = requests.post(url, headers=headers, json=payload, timeout=30)
         if response.status_code != 200:
-            return f"❌ Error: {response.status_code} - {response.text}"
+            return f"❌ Error: Provider returned HTTP {response.status_code}. Check quota and model configuration."
         result = response.json()
         answer = result.get("choices", [{}])[0].get("message", {}).get("content")
         return answer if answer else "❌ Error: No response from Groq."
-    except Exception as e:
-        return f"❌ Error: {e}"
+    except Exception:
+        return "❌ Error: Request timed out or the provider could not be reached. Check configuration and try again."
 
 def call_ollama(prompt: str) -> str:
     url = "http://localhost:11434/api/generate"
@@ -96,12 +102,15 @@ def call_ollama(prompt: str) -> str:
         "stream": False
     }
 
+    if os.getenv("OLLAMA_THINK") is not None:
+        payload["think"] = os.getenv("OLLAMA_THINK").lower() in ("true", "1", "yes")
+
     try:
-        response = requests.post(url, json=payload, timeout=120)
+        response = requests.post(url, json=payload, timeout=float(os.getenv("OLLAMA_TIMEOUT", "120")))
         if response.status_code != 200:
-            return f"❌ Error: {response.status_code} - {response.text}"
+            return f"❌ Error: Provider returned HTTP {response.status_code}. Check quota and model configuration."
         result = response.json()
         answer = result.get("response")
         return answer if answer else "❌ Error: No response from local LLM."
-    except Exception as e:
-        return f"❌ Error: {e}"
+    except Exception:
+        return "❌ Error: Request timed out or the provider could not be reached. Check configuration and try again."

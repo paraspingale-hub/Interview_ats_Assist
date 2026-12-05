@@ -5,6 +5,7 @@ import streamlit as st
 from ATS.TextExtraction import render_ats_analyzer
 from YourInterviewer.app import main as render_interview
 from YourInterviewer.app import set_custom_css
+from YourInterviewer.walkthrough import explanation_toggle, render_walkthrough
 
 st.set_page_config(
     page_title="SmartHire AI Career Tools",
@@ -14,6 +15,7 @@ st.set_page_config(
 
 # Apply global styling
 set_custom_css()
+explanation_toggle()
 
 # Render the animated background orbs globally
 st.markdown("""
@@ -49,9 +51,13 @@ def render_home():
     st.markdown('<div style="text-align: center; margin-top: 1.5rem;"><span class="hero-chip">✨ AI Career Intelligence Suite</span></div>', unsafe_allow_html=True)
     st.markdown('<h1 class="main-header" style="font-size: 3rem; margin-top: 0.5rem; margin-bottom: 0.5rem;">SmartHire AI Career Tools</h1>', unsafe_allow_html=True)
     st.markdown(
-        '<p class="sub-header" style="margin-bottom: 2.5rem;">Practice a dynamic technical interview or analyze your resume against industry-standard keywords.</p>',
+        '<p class="sub-header" style="margin-bottom: 2.5rem;">Explore a human-guided learning project: PDF processing, AI requests, background evaluation, and reports.</p>',
         unsafe_allow_html=True
     )
+
+    if st.button("Take a guided tour", type="primary", use_container_width=True):
+        st.switch_page(walkthrough_page)
+    st.caption("5–7 minutes · See the application, the data, and the code behind each step.")
 
     interview_column, ats_column = st.columns(2, gap="large")
     
@@ -64,7 +70,7 @@ def render_home():
             st.markdown("""
                 <div class="st-feature-box">
                     <div class="st-feat-item"><span class="feat-bullet"></span><span>Real-time LLM Assessment</span></div>
-                    <div class="st-feat-item"><span class="feat-bullet"></span><span>Adaptive Difficulty Levels</span></div>
+                    <div class="st-feat-item"><span class="feat-bullet"></span><span>Choose Your Difficulty</span></div>
                     <div class="st-feat-item"><span class="feat-bullet"></span><span>Comprehensive Saved Report</span></div>
                 </div>
             """, unsafe_allow_html=True)
@@ -74,7 +80,7 @@ def render_home():
     with ats_column:
         with st.container(border=True):
             st.markdown("<div class='st-icon-box'>📄</div>", unsafe_allow_html=True)
-            st.markdown("<span class='st-category-badge'>Document AI Screening</span>", unsafe_allow_html=True)
+            st.markdown("<span class='st-category-badge'>PDF Keyword Analysis</span>", unsafe_allow_html=True)
             st.markdown("<h3 style='text-align: center; color: #B45309 !important; margin: 0.4rem 0 0.5rem; font-size: 1.35rem; font-weight: 700;'>ATS Resume Analyzer</h3>", unsafe_allow_html=True)
             st.markdown("<p style='text-align: center; min-height: 70px; color: #57534E; font-size: 0.95rem; line-height: 1.55;'>Upload your PDF resume to extract text chunks and calculate your domain keyword coverage score.</p>", unsafe_allow_html=True)
             st.markdown("""
@@ -95,11 +101,11 @@ def render_home():
             </div>
             <div class="strip-item">
                 <div class="strip-icon">⚡</div>
-                <div><strong style="color: #2D2825; font-size: 0.9rem;">Instant Evaluation</strong><br><span style="color: #78716C; font-size: 0.78rem;">Dynamic AI feedback & metrics</span></div>
+                <div><strong style="color: #2D2825; font-size: 0.9rem;">Background Evaluation</strong><br><span style="color: #78716C; font-size: 0.78rem;">Dynamic AI feedback & metrics</span></div>
             </div>
             <div class="strip-item">
                 <div class="strip-icon">🔒</div>
-                <div><strong style="color: #2D2825; font-size: 0.9rem;">Private & Local</strong><br><span style="color: #78716C; font-size: 0.78rem;">Secure reports saved locally</span></div>
+                <div><strong style="color: #2D2825; font-size: 0.9rem;">Downloadable Reports</strong><br><span style="color: #78716C; font-size: 0.78rem;">Cloud or local model processing</span></div>
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -123,11 +129,16 @@ ats_page = st.Page(
     url_path="ats-analyzer",
 )
 
+walkthrough_page = st.Page(render_walkthrough, title="Project walkthrough", icon="🧭", url_path="walkthrough")
+st.session_state["page_ats"] = ats_page
+st.session_state["page_interview"] = interview_page
+
 navigation = st.navigation(
     [
         home_page,
         interview_page,
         ats_page,
+        walkthrough_page,
     ]
 )
 navigation.run()

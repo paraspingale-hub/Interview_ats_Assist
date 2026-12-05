@@ -1,5 +1,12 @@
 import streamlit as st
 import PyPDF2
+from pathlib import Path
+import sys
+
+# Preserve the standalone ATS entry point as well as unified navigation.
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from YourInterviewer.walkthrough import explain_ats, sample_resume_download, explanation_toggle
 
 try:
     from .Streamlit_chunking import Chucking
@@ -9,13 +16,23 @@ except ImportError:  # Preserve direct: streamlit run TextExtraction.py
     from ScoreCalculator import JsonSelctor, ScoreCalculator
 
 
+def extract_pdf_text(uploaded_file):
+    """Read embedded text only; scanned image-only PDFs need OCR elsewhere."""
+    uploaded_file.seek(0)
+    reader = PyPDF2.PdfReader(uploaded_file)
+    return " ".join(text for page in reader.pages
+                    if page.get("/Contents") is not None and (text := page.extract_text()))
+
+
 def render_ats_analyzer():
-    st.markdown('<div style="text-align: center; margin-top: 1rem;"><span class="hero-chip">📄 Document AI Screening</span></div>', unsafe_allow_html=True)
+    st.markdown('<div style="text-align: center; margin-top: 1rem;"><span class="hero-chip">📄 PDF Keyword Analysis</span></div>', unsafe_allow_html=True)
     st.markdown('<h1 class="main-header" style="font-size: 2.8rem; margin-top: 0.25rem; margin-bottom: 0.5rem; text-align: center;">ATS Resume Analyzer</h1>', unsafe_allow_html=True)
     st.markdown(
-        '<p class="sub-header" style="text-align: center; margin-bottom: 2rem;">Upload your PDF resume to evaluate keyword coverage against industry benchmarks for your chosen IT domain.</p>',
+        '<p class="sub-header" style="text-align: center; margin-bottom: 2rem;">Upload your PDF resume to evaluate keyword coverage against configured keyword weights for your chosen IT domain.</p>',
         unsafe_allow_html=True
     )
+
+    sample_resume_download()
 
     with st.container(border=True):
         st.markdown("""
@@ -52,21 +69,23 @@ def render_ats_analyzer():
         else:
             st.success(f"Domain dictionary for '{option}' loaded successfully!")
 
-            with st.spinner('Extracting text from PDF...'):
-                pdf_reader = PyPDF2.PdfReader(uploaded_file)
-                full_text = ""
-                for page in pdf_reader.pages:
-                    extracted = page.extract_text()
-                    if extracted:
-                        full_text += extracted + " "
-
+            try:
+                with st.spinner('Extracting text from PDF...'):
+                    full_text = extract_pdf_text(uploaded_file)
+            except Exception:
+                st.error("This PDF could not be read. Try an unencrypted, text-based PDF.")
+                return
             resume_chunks = Chucking(full_text)
+            if not resume_chunks:
+                st.warning("No readable text was found. Scanned image-only PDFs need OCR; try the sample resume.")
+                return
 
             if resume_chunks:
                 with st.spinner('Calculating ATS Score...'):
                     ats_results = ScoreCalculator(resume_chunks, domain_dictionary)
 
                 if ats_results:
+                    explain_ats(full_text, resume_chunks, domain_dictionary, ats_results)
                     st.write("")
                     with st.container(border=True):
                         st.markdown(f"""
@@ -108,4 +127,5 @@ def render_ats_analyzer():
 
 
 if __name__ == "__main__":
+    explanation_toggle()
     render_ats_analyzer()

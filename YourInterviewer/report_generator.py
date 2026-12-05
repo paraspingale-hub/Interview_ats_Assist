@@ -24,6 +24,7 @@ The report is automatically stored inside the
 # Used for folder and file operations
 import os
 import re
+from uuid import uuid4
 from pathlib import Path
 
 # Import datetime module
@@ -41,28 +42,23 @@ def _safe_filename_part(value):
     return cleaned.strip("_") or "Interview"
 
 
-def save_questions(student_name, domain, difficulty, questions):
-    """Save the generated question set so the interview can reuse it."""
+def format_questions(student_name, domain, difficulty, questions):
+    """Build the same downloadable content even when disk storage is unavailable."""
+    header = ("=" * 70 + "\nSmartHire AI Mock Interview — Generated Questions\n" + "=" * 70
+              + f"\n\nStudent: {student_name}\nDomain: {domain}\nDifficulty: {difficulty}\n\n")
+    return header + "\n".join(f"{i}. {q}" for i, q in enumerate(questions, 1)) + "\n"
+
+
+def save_questions(student_name, domain, difficulty, questions, run_id=None):
     QUESTIONS_DIRECTORY.mkdir(exist_ok=True)
     timestamp = datetime.datetime.now().strftime("%d_%m_%Y_%H_%M_%S")
-    safe_name = _safe_filename_part(student_name)
-    filename = QUESTIONS_DIRECTORY / f"Interview_Questions_{safe_name}_{timestamp}.txt"
-
-    with open(filename, "w", encoding="utf-8") as file:
-        file.write("=" * 70 + "\n")
-        file.write("              SmartHire AI Mock Interview\n")
-        file.write("                 Generated Questions\n")
-        file.write("=" * 70 + "\n\n")
-        file.write(f"Student  : {student_name}\n")
-        file.write(f"Domain   : {domain}\n")
-        file.write(f"Difficulty: {difficulty}\n\n")
-        for index, question in enumerate(questions, start=1):
-            file.write(f"{index}. {question}\n")
-
+    identifier = _safe_filename_part(run_id or uuid4().hex)
+    filename = QUESTIONS_DIRECTORY / f"Interview_Questions_{_safe_filename_part(student_name)}_{timestamp}_{identifier}.txt"
+    filename.write_text(format_questions(student_name, domain, difficulty, questions), encoding="utf-8")
     return str(filename)
 
 
-def save_report(student_name, report):
+def save_report(student_name, report, run_id=None):
     """
     Function Name : save_report
 
@@ -91,12 +87,13 @@ def save_report(student_name, report):
 
     # Replace spaces with underscore
     # to avoid filename issues
-    safe_name = student_name.replace(" ", "_")
+    safe_name = _safe_filename_part(student_name)
+    identifier = _safe_filename_part(run_id or uuid4().hex)
 
     # Generate report filename
     # AI_Agent added in filename
     filename = REPORTS_DIRECTORY / (
-        f"AI_Agent_{safe_name}_Interview_Report_{timestamp}.txt"
+        f"AI_Agent_{safe_name}_Interview_Report_{timestamp}_{identifier}.txt"
     )
 
     # Open file in write mode
