@@ -93,17 +93,19 @@ def call_groq(prompt: str) -> str:
     }
 
     try:
-        for attempt in range(3):
+        retry_deadline = perf_counter() + 180
+        for attempt in range(6):
             response = requests.post(url, headers=headers, json=payload, timeout=30)
-            if response.status_code != 429 or attempt == 2:
+            if response.status_code != 429 or attempt == 5:
                 break
             try:
                 retry_after = float(response.headers.get("retry-after", "5"))
             except (TypeError, ValueError):
                 retry_after = 5.0
-            if retry_after > 60:
+            retry_after = max(1.0, retry_after)
+            if retry_after > 120 or retry_after > retry_deadline - perf_counter():
                 break
-            sleep(max(1.0, retry_after))
+            sleep(retry_after)
         if response.status_code != 200:
             if response.status_code == 429:
                 return "❌ Error: Groq rate limit reached. Please try again after the quota resets."

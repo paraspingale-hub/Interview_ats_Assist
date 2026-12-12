@@ -123,7 +123,7 @@ The tests cover PDF handling, provider failures, question parsing, report behavi
 - [Backup walkthrough video](demo/walkthrough.mp4) and [captions](demo/walkthrough.srt) — an edited sequence of application screenshots, not a continuous live interview.
 - [Streamlit Community Cloud runbook](docs/DEPLOYMENT.md) — deployment configuration and verification steps.
 
-**Live demo:** [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/) runs on Streamlit Community Cloud. The home page, guided tour, and sample PDF resume analysis were verified on 12 December 2026. Live AI interviews currently need a Groq or Gemini key in the app's private cloud secrets; without one, the interview displays a provider error. `ENABLE_OLLAMA=false` is set on the cloud host.
+**Live demo:** [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/) runs on Streamlit Community Cloud. The home page, guided tour, sample PDF resume analysis, 15-question generation, and report download were verified on 12 December 2026. A private Groq key enables the live interview. Rapid test runs encountered Groq free-tier rate limits during some answer evaluations; the app marks unavailable evaluations in the report. `ENABLE_OLLAMA=false` is set on the cloud host.
 
 ## Current limitations
 
