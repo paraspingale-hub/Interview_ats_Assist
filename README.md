@@ -123,7 +123,7 @@ The tests cover PDF handling, provider failures, question parsing, report behavi
 - [Backup walkthrough video](demo/walkthrough.mp4) and [captions](demo/walkthrough.srt) — an edited sequence of application screenshots, not a continuous live interview.
 - [Streamlit Community Cloud runbook](docs/DEPLOYMENT.md) — deployment configuration and verification steps.
 
-**Live demo:** [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/) runs on Streamlit Community Cloud. The home page, guided tour, sample PDF resume analysis, 15-question generation, and report download were verified on 12 December 2026. A private Groq key enables the live interview. Rapid test runs encountered Groq free-tier rate limits during some answer evaluations; the app marks unavailable evaluations in the report. `ENABLE_OLLAMA=false` is set on the cloud host.
+**Live demo:** [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/) runs on Streamlit Community Cloud. The home page, guided tour, sample PDF resume analysis, complete 15-answer interview, report download, and new-interview reset were verified on 12 December 2026. A private Groq key enables the live interview. Groq free-tier rate limits can affect busy periods; the app retries temporary limits and marks unavailable evaluations in the report. `ENABLE_OLLAMA=false` is set on the cloud host.
 
 ## Current limitations
 

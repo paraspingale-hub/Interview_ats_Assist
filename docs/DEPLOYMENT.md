@@ -1,6 +1,6 @@
 # Streamlit Community Cloud deployment
 
-Current public app: [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/). Deployed on 12 December 2026 from `codex/recruiter-walkthrough`. Home, tour, sample resume scoring, 15-question generation, and report download were verified. Rapid test runs hit Groq free-tier limits on some answer evaluations; see [implementation status](IMPLEMENTATION_STATUS.md).
+Current public app: [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/). Deployed on 12 December 2026 from `codex/recruiter-walkthrough`. Home, tour, sample resume scoring, a complete 15-answer interview, report download, and new-interview reset were verified. Groq free-tier limits can still affect later runs; see [implementation status](IMPLEMENTATION_STATUS.md).
 
 ## Release configuration
 
