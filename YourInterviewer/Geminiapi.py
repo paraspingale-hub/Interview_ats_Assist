@@ -1,6 +1,6 @@
 import requests
 import os
-from time import perf_counter
+from time import perf_counter, sleep
 
 
 def groq_model() -> str:
@@ -93,8 +93,20 @@ def call_groq(prompt: str) -> str:
     }
 
     try:
-        response = requests.post(url, headers=headers, json=payload, timeout=30)
+        for attempt in range(3):
+            response = requests.post(url, headers=headers, json=payload, timeout=30)
+            if response.status_code != 429 or attempt == 2:
+                break
+            try:
+                retry_after = float(response.headers.get("retry-after", "5"))
+            except (TypeError, ValueError):
+                retry_after = 5.0
+            if retry_after > 60:
+                break
+            sleep(max(1.0, retry_after))
         if response.status_code != 200:
+            if response.status_code == 429:
+                return "❌ Error: Groq rate limit reached. Please try again after the quota resets."
             return f"❌ Error: Provider returned HTTP {response.status_code}. Check quota and model configuration."
         result = response.json()
         answer = result.get("choices", [{}])[0].get("message", {}).get("content")

@@ -37,11 +37,26 @@ def test_provider_errors_never_echo_response_or_exception(monkeypatch):
     monkeypatch.setenv('GROQ_API_KEY', 'private')
     monkeypatch.setenv('GEMINI_API_KEY', 'private')
     monkeypatch.setenv('ENABLE_OLLAMA', 'false')
-    monkeypatch.setattr(api.requests, 'post', Mock(return_value=Mock(status_code=429, text='private')))
+    monkeypatch.setattr(api, 'sleep', lambda *_: None)
+    monkeypatch.setattr(api.requests, 'post', Mock(return_value=Mock(status_code=429, headers={'retry-after': '1'}, text='private')))
     message=api.call_llm_with_fallback('test')
-    assert 'HTTP 429' in message and 'private' not in message
+    assert 'rate limit' in message and 'private' not in message
     monkeypatch.setattr(api.requests, 'post', Mock(side_effect=requests.Timeout('private')))
     assert 'private' not in api.call_llm_with_fallback('test')
+
+
+def test_groq_retries_rate_limit_once(monkeypatch):
+    monkeypatch.setenv('GROQ_API_KEY', 'private')
+    sleeps = []
+    monkeypatch.setattr(api, 'sleep', sleeps.append)
+    limited = Mock(status_code=429, headers={'retry-after': '2'})
+    success = Mock(status_code=200)
+    success.json.return_value = {'choices': [{'message': {'content': 'Ready'}}]}
+    request = Mock(side_effect=[limited, success])
+    monkeypatch.setattr(api.requests, 'post', request)
+    assert api.call_groq('test') == 'Ready'
+    assert sleeps == [2.0]
+    assert request.call_count == 2
 
 
 def test_missing_keys_cloud_does_not_call_ollama(monkeypatch):
