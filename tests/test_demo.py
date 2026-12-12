@@ -53,6 +53,20 @@ def test_missing_keys_cloud_does_not_call_ollama(monkeypatch):
     request.assert_not_called()
 
 
+def test_retired_groq_model_uses_supported_replacement(monkeypatch):
+    monkeypatch.setenv('GROQ_API_KEY', 'private')
+    monkeypatch.setenv('GROQ_MODEL', 'llama-3.1-8b-instant')
+    monkeypatch.setenv('ENABLE_OLLAMA', 'false')
+    reply = Mock(status_code=200)
+    reply.json.return_value = {'choices': [{'message': {'content': '1. A valid question?'}}]}
+    request = Mock(return_value=reply)
+    monkeypatch.setattr(api.requests, 'post', request)
+    trace = []
+    assert api.call_llm_with_fallback('test', trace=trace) == '1. A valid question?'
+    assert request.call_args.kwargs['json']['model'] == 'openai/gpt-oss-20b'
+    assert trace[0]['model'] == 'openai/gpt-oss-20b'
+
+
 def test_pdf_and_scoring_contract():
     with (ROOT/'demo/fictional_resume.pdf').open('rb') as f: text=extract_pdf_text(f)
     assert 'Alex Morgan' in text

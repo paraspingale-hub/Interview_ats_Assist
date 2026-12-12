@@ -2,6 +2,14 @@ import requests
 import os
 from time import perf_counter
 
+
+def groq_model() -> str:
+    """Use Groq's supported replacement for the retired free-tier model."""
+    configured = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+    if configured == "llama-3.1-8b-instant":
+        return "openai/gpt-oss-20b"
+    return configured
+
 # Function 1: Generate Questions
 def ask_llm(domain: str, difficulty: str, *, trace=None) -> str:
     prompt = f"""Generate 15 actual interview questions for {domain} at {difficulty} level.
@@ -21,7 +29,7 @@ def call_llm_with_fallback(prompt: str, *, trace=None) -> str:
     """Return text as before; optionally collect safe, request-local metadata."""
     errors = []
     providers = [
-        ("Groq", os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"), call_groq),
+        ("Groq", groq_model(), call_groq),
         ("Gemini", os.getenv("GEMINI_MODEL", "gemini-1.5-flash"), call_gemini),
         ("Ollama", os.getenv("OLLAMA_MODEL", "llama3:latest"), call_ollama),
     ]
@@ -80,7 +88,7 @@ def call_groq(prompt: str) -> str:
         "Content-Type": "application/json"
     }
     payload = {
-        "model": os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
+        "model": groq_model(),
         "messages": [{"role": "user", "content": prompt}]
     }
 

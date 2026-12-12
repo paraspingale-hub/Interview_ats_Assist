@@ -17,7 +17,7 @@ Enter root-level TOML secrets in the Streamlit hosting dashboard. For local deve
 
 ```toml
 GROQ_API_KEY = "your-key-entered-locally"
-GROQ_MODEL = "llama-3.1-8b-instant"
+GROQ_MODEL = "openai/gpt-oss-20b"
 ENABLE_OLLAMA = "false"
 ```
 

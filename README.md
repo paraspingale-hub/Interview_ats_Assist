@@ -46,7 +46,7 @@ Choose one provider. For example, to use Groq in the same terminal **before** st
 
 ```bash
 export GROQ_API_KEY="your-key"
-export GROQ_MODEL="llama-3.1-8b-instant"
+export GROQ_MODEL="openai/gpt-oss-20b"
 python -m streamlit run app.py
 ```
 
@@ -55,7 +55,7 @@ For local Ollama, start its service, install a model, and set `OLLAMA_MODEL` to 
 | Variable | Purpose | Default in code |
 | --- | --- | --- |
 | `GROQ_API_KEY` | Enables Groq requests | Unset |
-| `GROQ_MODEL` | Groq model ID | `llama-3.1-8b-instant` |
+| `GROQ_MODEL` | Groq model ID | `openai/gpt-oss-20b` |
 | `GEMINI_API_KEY` | Enables Gemini requests | Unset |
 | `GEMINI_MODEL` | Gemini model ID; choose one available to your account | `gemini-1.5-flash` |
 | `ENABLE_OLLAMA` | Enables the local Ollama fallback | `true` |
