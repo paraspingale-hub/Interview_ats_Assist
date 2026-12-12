@@ -1,5 +1,7 @@
 # Streamlit Community Cloud deployment
 
+Current public app: [smarthire-paraspingale.streamlit.app](https://smarthire-paraspingale.streamlit.app/). Deployed on 12 December 2026 from release commit `5b2acbc`. Home, tour, and sample resume scoring were verified. Live interview verification is pending a private AI provider key.
+
 ## Release configuration
 
 - Repository: `paraspingale-hub/Interview_ats_Assist`.
