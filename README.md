@@ -1,93 +1,133 @@
-# SmartHire · a project that explains itself
+# SmartHire
 
-SmartHire is a human-guided learning project connecting a Streamlit interface, PDF text extraction, readable JSON configuration, external model requests, background tasks, and downloadable reports.
+**Resume keyword analysis and an AI-assisted technical mock interview in one Streamlit application.**
 
-**Presentation:** choose **Take a guided tour** on the home page. Enable **Show how it works** to inspect the actual inputs, calculations, provider attempts, and current source code. The normal interview remains 15 questions.
+SmartHire is a Python learning project with two complete user journeys: upload a PDF resume to inspect domain-specific keyword coverage, or complete a 15-question technical interview and download a feedback report. A built-in guided tour shows the data flow and source code behind each step.
 
-- Source: [Interview_ats_Assist](https://github.com/paraspingale-hub/Interview_ats_Assist)
-- Local preview: http://localhost:8501
-- Public deployment: pending hosting account setup and cloud credentials; a local preview is not a public URL.
-- [Presenter guide](docs/PRESENTER_GUIDE.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+![SmartHire home page](docs/screenshots/01-home.jpg)
 
-## Run locally
+## At a glance
 
-Use Python 3.12, matching the intended cloud runtime:
+| Area | What it does |
+| --- | --- |
+| Resume analyzer | Extracts embedded PDF text, compares it with one of 14 IT-domain JSON dictionaries, and displays matched keywords, a weighted score, and a configured tier. |
+| Mock interview | Generates 15 numbered questions for a user-entered domain and selected difficulty, evaluates submitted answers, and produces a downloadable text report. |
+| Guided tour | Walks through the PDF pipeline, AI requests, background evaluations, and reporting with live source excerpts. |
+| Recorded example | Shows a clearly labelled completed interview using fictional answers when a live model is unavailable. |
 
-```sh
+> **Scope:** The resume score is a deterministic keyword-weight sum, not an ATS compatibility percentage or hiring prediction. AI is used for interview questions and feedback, not resume scoring.
+
+## Quick start
+
+### Prerequisites
+
+- Python **3.12**
+- Git, if cloning the repository
+- An AI provider for a **live interview**: a Groq API key, a Gemini API key, or a locally running Ollama model. The resume analyzer, tour, and recorded example work without one.
+
+### Install and run
+
+```bash
+git clone https://github.com/paraspingale-hub/Interview_ats_Assist.git
+cd Interview_ats_Assist
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-Configure cloud keys in the ignored `.streamlit/secrets.toml` using the example in the deployment runbook, or export the variables before launch. Copying `.env.example` to `.env` alone does **not** load it: this project does not use python-dotenv.
+Open **http://localhost:8501** in your browser. Stop the server with `Ctrl+C`.
 
-For Ollama, start your existing local service, install a model yourself, and set `OLLAMA_MODEL` to its exact name. `ENABLE_OLLAMA=true` is the local default. Cloud deployment must set it to `false` because hosted localhost is not your laptop.
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` instead of `source .venv/bin/activate`.
 
-## Architecture
+### Configure a live interview
+
+Choose one provider. For example, to use Groq in the same terminal **before** starting Streamlit:
+
+```bash
+export GROQ_API_KEY="your-key"
+export GROQ_MODEL="llama-3.1-8b-instant"
+python -m streamlit run app.py
+```
+
+For local Ollama, start its service, install a model, and set `OLLAMA_MODEL` to the model's exact installed name. The app calls `http://localhost:11434/api/generate`. It tries providers in this order: **Groq → Gemini → Ollama**. Missing or failed providers fall through to the next provider. Set `ENABLE_OLLAMA=false` on a cloud host without a local Ollama service.
+
+| Variable | Purpose | Default in code |
+| --- | --- | --- |
+| `GROQ_API_KEY` | Enables Groq requests | Unset |
+| `GROQ_MODEL` | Groq model ID | `llama-3.1-8b-instant` |
+| `GEMINI_API_KEY` | Enables Gemini requests | Unset |
+| `GEMINI_MODEL` | Gemini model ID; choose one available to your account | `gemini-1.5-flash` |
+| `ENABLE_OLLAMA` | Enables the local Ollama fallback | `true` |
+| `OLLAMA_MODEL` | Name of an installed Ollama model | `llama3:latest` |
+| `OLLAMA_TIMEOUT` | Ollama request timeout in seconds | `120` |
+| `OLLAMA_THINK` | Optional Ollama thinking setting | Unset |
+
+The app reads these settings from environment variables. A copied `.env.example` file is **not loaded automatically**. Keep credentials out of Git; `.env` and `.streamlit/secrets.toml` are ignored. If using Streamlit secrets, put provider settings at the root level of the TOML file; see the [deployment instructions](docs/DEPLOYMENT.md).
+
+## Try the application
+
+1. **Resume analyzer:** Select **ATS Resume Analyzer**, choose a domain, and upload a text-based PDF. Use the [fictional sample resume](demo/fictional_resume.pdf) with **Python Backend** for a repeatable walkthrough. Turn on **Show how it works** to inspect extraction and scoring.
+2. **Mock interview:** Enter a name and technical domain, choose Beginner, Intermediate, or Advanced, then start. Submit answers one at a time. After all 15 submissions, the app waits for evaluations and displays the full report. Download the questions and report as text files.
+3. **Guided tour:** Choose **Take a guided tour** on the home page. Its five stops explain the implementation without calling a model or changing an active interview. The final stop includes a [recorded completed example](demo/recorded_interview.json) and report.
+
+![Resume analyzer on desktop](docs/screenshots/ats-desktop.jpg)
+
+## How it works
 
 ```mermaid
 flowchart LR
-    Browser --> Streamlit
-    Streamlit --> PDF[PyPDF2 text extraction]
-    PDF --> Words[Whitespace split]
-    Words --> JSON[Selected domain JSON]
-    JSON --> Score[Keyword weights and tier]
-    Streamlit --> Prompt[Domain and difficulty prompt]
-    Prompt --> Providers[Groq / Gemini / Ollama]
-    Providers --> Questions[Parse 15 questions]
-    Questions --> Answers[Submit answers]
-    Answers --> Workers[Two evaluation workers]
-    Workers --> Collect[Collect results in question order]
-    Collect --> Report[History, total, average, report]
-    Report --> Download[Browser download]
+    UI[Streamlit UI] --> PDF[PDF text extraction]
+    PDF --> KW[JSON keyword weights]
+    KW --> ATS[Raw score, tier, matches]
+    UI --> Q[15-question model request]
+    Q --> A[Answer submissions]
+    A --> W[Two evaluation workers]
+    W --> R[Ordered feedback and report]
 ```
 
-The ATS path is deterministic keyword coverage. Each matching configured substring contributes its weight once. The result is a raw sum, not a percentage. The existing weights and tier thresholds are unchanged; some domains cannot reach their configured expert threshold.
+**Resume pipeline.** `PyPDF2` reads embedded PDF text. The text is split on whitespace, joined, and lowercased. For the selected domain, each configured keyword that appears as a substring contributes its weight once. Configured thresholds determine the displayed tier. The app shows matched terms and their weights. Image-only scans need OCR, which this project does not provide.
 
-The interview asks the selected provider to generate 15 questions, then evaluates submitted answers in a two-worker executor. Worker results are collected once at the report stage. Score extraction, averages, and performance bands retain their existing behavior. Failed evaluations are visible and currently contribute zero; this is an implementation limitation rather than evidence of a poor answer.
+**Interview pipeline.** A prompt requests 15 numbered questions for the chosen domain and difficulty. The parser requires at least 15 usable questions and keeps the first 15. Each answer is submitted to a `ThreadPoolExecutor` with two workers so the next question can appear while earlier answers are evaluated. At the report stage, results are collected in question order. The final text includes per-answer feedback and extracted scores, a total, and an average.
 
-Session state holds the active interview, trace metadata, and download content. A browser refresh/disconnection or server restart can lose unfinished work. Local report files are best-effort copies; downloads remain available if a write fails. No database or authentication service is used.
+**Provider behavior.** `requests` sends generation and evaluation prompts to the first working configured provider. Cloud evaluation prompts include the candidate name, domain, question, and answer. Provider tracing records provider, model, status, and duration without exposing keys or raw error responses. A failed evaluation is marked in the report and currently contributes zero to the total.
 
-Cloud prompts include the candidate name, domain, question, and answer. Provider tracing exposes provider/model/status/duration only, never credentials or raw HTTP errors. The ATS flow does not send the resume to an AI provider. Its PDF is processed on the application server.
+**State and storage.** Active interviews live in Streamlit session state. Question sets and reports can be downloaded; the app also attempts to save local text copies under `YourInterviewer/questions/` and `YourInterviewer/reports/`. These files are best-effort and are not durable cloud storage. Refreshes, disconnections, or server restarts can lose unfinished work. There is no account system or database-backed interview history.
 
-## Walkthrough and sample material
+## Technology and repository layout
 
-`demo/fictional_resume.pdf` contains a fictional candidate and embedded text. Try it with Python Backend. The explanation panel reads actual extracted text and actual score results.
+| Component | Technology | Main files |
+| --- | --- | --- |
+| UI and navigation | Python 3.12, Streamlit 1.57 | [`app.py`](app.py), [`YourInterviewer/app.py`](YourInterviewer/app.py) |
+| PDF extraction and scoring | PyPDF2, JSON dictionaries | [`ATS/TextExtraction.py`](ATS/TextExtraction.py), [`ATS/ScoreCalculator.py`](ATS/ScoreCalculator.py), [`ATS/`](ATS/) |
+| Model integrations | `requests`, Groq, Gemini, Ollama | [`YourInterviewer/Geminiapi.py`](YourInterviewer/Geminiapi.py) |
+| Evaluation and reports | `ThreadPoolExecutor`, text downloads | [`YourInterviewer/interview_agent.py`](YourInterviewer/interview_agent.py), [`YourInterviewer/report_generator.py`](YourInterviewer/report_generator.py) |
+| Walkthrough and sample material | Streamlit, fictional sample files | [`YourInterviewer/walkthrough.py`](YourInterviewer/walkthrough.py), [`demo/`](demo/) |
+| Automated checks | `pytest`, Streamlit AppTest | [`tests/`](tests/) |
 
-`demo/recorded_interview.json` contains a complete model-generated example captured on 5 December 2026 with fictional candidate answers, provider traces, and its capture timestamp. All 15 evaluations completed through local Ollama (`qwen3.5:9b`). It is clearly labelled as a recorded example and never replaces a live interview. The capture tool refuses to publish failed or incomplete evaluations.
+The root `app.py` is the supported entry point. `index.html` is a historical localhost page, not the app entry point.
 
-[Backup walkthrough video](demo/walkthrough.mp4) · [Captions](demo/walkthrough.srt) · [Recorded report](demo/recorded_interview_report.txt)
+## Run the checks
 
-The 72-second silent video is an edited sequence of actual application screenshots, with an optional English caption track. It is a presentation backup, not a continuous live interview recording. Download it before presenting; enable captions in your video player. Rebuild it with `python tools/build_demo_video.py` when screenshots change (requires FFmpeg).
-
-Curated source expanders read function bodies from the current checkout rather than maintaining copied snippets. The tour and explanation views never call providers or advance interview state.
-
-## Development checks
-
-```sh
-pip install -r requirements-dev.txt
+```bash
+python -m pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
 
-Tests exercise provider failures, privacy-safe errors, PDF handling, filenames, a full 15-answer UI flow, session isolation, storage failure, and walkthrough views. Test provider responses are mocked and are never presented as a recorded real example. Live model and hosted checks are reported separately in the implementation status.
+The tests cover PDF handling, provider failures, question parsing, report behavior, session isolation, and a full 15-answer Streamlit flow. UI tests mock provider replies; they do not verify live provider availability. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for the last documented local and live-model checks.
 
-The optional sample PDF builder uses ReportLab: `python tools/build_sample_resume.py`.
+## Demo and deployment
 
-## Repository notes
+- [Presenter guide](docs/PRESENTER_GUIDE.md) — a 5–7 minute walkthrough for an interview or recruiter call.
+- [Recorded example report](demo/recorded_interview_report.txt) — fictional answers evaluated in a completed local Ollama run; it is sample output, not an accuracy benchmark.
+- [Backup walkthrough video](demo/walkthrough.mp4) and [captions](demo/walkthrough.srt) — an edited sequence of application screenshots, not a continuous live interview.
+- [Streamlit Community Cloud runbook](docs/DEPLOYMENT.md) — deployment configuration and verification steps.
 
-The main entry point is root `app.py`. The standalone interview and ATS scripts are retained. `index.html` is a historical localhost landing page; it is not the deployed entry point. The Word outline and older generated project PDFs describe earlier ideas or snapshots; use this README and the current source for the implemented behavior.
+**Hosting status:** A public deployment URL has not been verified. `localhost:8501` works only on the machine running the app. Cloud deployment needs its own provider credentials and `ENABLE_OLLAMA=false` unless Ollama runs on that same host.
 
-## Capture a real recorded example
+## Current limitations
 
-Use fictional answers only. Generate the questions through the real provider first, then answer that exact set:
-
-```sh
-python tools/capture_example.py --generate
-# Inspect artifacts/local/capture_questions.json; supply exactly 15 answers in a JSON list.
-python tools/capture_example.py --answers demo/fictional_answers.json
-```
-
-The supplied answers correspond to the captured example's questions; if you regenerate questions, supply new matching answers. The capture helper checkpoints successful evaluations under ignored `artifacts/local/` and can resume the same questions/answers. It publishes `demo/recorded_interview.json` only after 15 successful provider evaluations. The helper waits between submissions to accommodate a single local model slot; the live application retains its two-worker pool and immediate question progression.
-
-For thinking-capable local models, `OLLAMA_THINK=false` is optional. `OLLAMA_TIMEOUT=300` can accommodate a slow local model; the default remains 120 seconds. Neither setting affects cloud calls.
+- Resume matching is substring-based and uses configured weights; it does not assess semantic fit or parse scanned PDFs.
+- Question and score extraction rely on model-formatted text. Invalid question output can require a retry; an unparseable evaluation score becomes zero.
+- Live model use depends on provider availability, quota, model configuration, and network access.
+- Session state and local text files do not provide persistent multi-user storage.
